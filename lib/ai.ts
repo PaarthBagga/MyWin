@@ -151,3 +151,69 @@ function makeTitle(text: string): string {
   const title = t.charAt(0).toUpperCase() + t.slice(1);
   return title.length <= 60 ? title : title.slice(0, 57).trimEnd() + "...";
 }
+
+// ---------- Answers to the clarifying question ----------
+
+type Fields = { category: Category; difficulty: number; tags: string[] };
+
+// Work out what the answer changes. If it's an exact category name, that
+// settles the category. Otherwise re-parse the win with the question and
+// answer added, so "hit 225 on bench. New PR? Yes, PR" comes back as a 5.
+export async function applyAnswer(
+  win: { text: string; question: string | null; category: string; difficulty: number; tags: string[] },
+  answer: string,
+): Promise<Fields> {
+  const picked = CATEGORIES.find((c) => c.toLowerCase() === answer.trim().toLowerCase());
+  if (picked) {
+    return { category: picked, difficulty: win.difficulty, tags: win.tags };
+  }
+  const again = await parseWin(`${win.text}. ${win.question ?? ""} ${answer}`);
+  return { category: again.category, difficulty: again.difficulty, tags: again.tags };
+}
+
+// ---------- Recaps ----------
+
+type RecapWin = { title: string; category: string; difficulty: number; local_date: string };
+
+const RECAP_PROMPT = `You write a short recap of someone's personal wins.
+2 to 4 sentences, casual and warm, written to them ("you").
+Only mention wins in the list. Never invent anything, never add numbers that aren't there.
+Point out patterns (a category they hit a lot, a hard win) if there are any.
+No em dashes. No exclamation marks.`;
+
+export async function summarize(wins: RecapWin[], periodName: string): Promise<string> {
+  if (wins.length === 0) return `No wins logged ${periodName} yet.`;
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return summarizeOffline(wins, periodName);
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const list = wins
+      .map((w) => `- ${w.local_date}: ${w.title} (${w.category}, difficulty ${w.difficulty})`)
+      .join("\n");
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
+      contents: `Period: ${periodName}\nWins:\n${list}`,
+      config: { systemInstruction: RECAP_PROMPT, abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+    });
+    const text = response.text?.trim().replace(/\u2014/g, ",");
+    if (!text) throw new Error("Empty recap");
+    return text;
+  } catch (err) {
+    console.warn("AI recap failed, using the offline recap:", err);
+    return summarizeOffline(wins, periodName);
+  }
+}
+
+// No AI: count by category and name the hardest win.
+export function summarizeOffline(wins: RecapWin[], periodName: string): string {
+  const counts = new Map<string, number>();
+  for (const w of wins) counts.set(w.category, (counts.get(w.category) ?? 0) + 1);
+  const parts = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([c, n]) => `${n} ${c}`);
+  const hardest = wins.reduce((a, b) => (b.difficulty > a.difficulty ? b : a));
+  const plural = wins.length === 1 ? "win" : "wins";
+  return `You logged ${wins.length} ${plural} ${periodName}: ${parts.join(", ")}. The biggest was "${hardest.title}".`;
+}

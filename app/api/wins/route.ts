@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { parseWin } from "@/lib/ai";
 import { todayLocal } from "@/lib/dates";
-import { createWin, listWins } from "@/lib/wins";
+import { createWin, listWins, streakLine } from "@/lib/wins";
 
 // What a client is allowed to send when logging a win.
 const NewWin = z.object({
@@ -12,6 +12,8 @@ const NewWin = z.object({
 });
 
 // POST /api/wins: save a new win.
+// The response is shaped so both the web app and Siri can use it
+// (design decision 1): `message` is what Siri says out loud.
 export async function POST(request: Request) {
   if (!isAuthorized(request)) return unauthorized();
 
@@ -29,6 +31,8 @@ export async function POST(request: Request) {
   // The AI (or the offline parser) fills in title, category, tags, etc.
   const ai = await parseWin(text);
 
+  // Save first, ask later (design decision 2): the win is stored before
+  // any question is asked, so it's never lost.
   const win = await createWin({
     text,
     title: ai.title,
@@ -41,10 +45,23 @@ export async function POST(request: Request) {
     localDate: local_date,
   });
 
-  return Response.json({ win }, { status: 201 });
+  const streak = await streakLine(win);
+  const needsAnswer = Boolean(win.question && win.options);
+
+  return Response.json(
+    {
+      id: win.id,
+      needs_answer: needsAnswer,
+      message: needsAnswer ? win.question : `Logged: ${win.title}. ${streak}.`,
+      options: needsAnswer ? win.options : null,
+      streak,
+      win,
+    },
+    { status: 201 },
+  );
 }
 
-// GET /api/wins: the 50 most recent wins, newest first.
+// GET /api/wins: the 100 most recent wins, newest first.
 export async function GET(request: Request) {
   if (!isAuthorized(request)) return unauthorized();
 
