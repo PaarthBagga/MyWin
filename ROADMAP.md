@@ -8,7 +8,8 @@ Ideas for what comes next. Ticked items are done.
 - [ ] 🫙 **Jars**: time tracking where every 30 or 60 minutes of focus drops a marble in a jar. The timer state lives on the server, so it survives closing the app.
 
 ## Later
-- [ ] 🔒 **Lock screen widget**: today's win count, current streak, and a one-tap button to log a win
+- [ ] 📱 **Native app (Expo / React Native)** with haptics on every log. Same API, no backend changes.
+- [ ] 🔒 **Lock screen widget**: today's win count, current streak, and a one-tap button to log a win (comes with the native app)
 - [ ] 🏷️ Add Vision Twins as a category
 - [ ] 🔁 Idempotency keys so a retried Siri request never logs the same win twice
 - [ ] 🌙 Precompute recaps nightly with a cron job
