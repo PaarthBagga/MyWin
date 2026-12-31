@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
+/* Palette and color roles (design decision 12).
+   Jam: only the Log button. Green: it counted (check, streaks).
+   Gold: how big it was (difficulty, confetti). Teal: reflection (recaps, tags).
+   Custard: answers and the question card. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #efe6dd; /* Linen */
+  --fg: #231f20; /* Shadow Grey */
+  --card: #f8f3ee;
+  --muted: #6b6360;
+  --line: #ddd2c7;
+  --jam: #bb4430;
+  --teal: #7ebdc2;
+  --teal-ink: #2f6f74;
+  --custard: #f3dfa2;
+  --gold: #e0a82e;
+  --gold-ink: #9a6a0c; /* gold on light backgrounds */
+  --green: #2e7d4f;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #231f20;
+    --fg: #efe6dd;
+    --card: #2d2829;
+    --muted: #a59d98;
+    --line: #3d3637;
+    --teal-ink: #7ebdc2;
+    --gold-ink: #e0a82e;
+    --green: #4caf6e;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-jam: var(--jam);
+  --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-custard: var(--custard);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-green: var(--green);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* ---------- Reward moment ---------- */
+
+/* The check scales in with a little overshoot. */
+@keyframes pop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* A ring pulses out from behind the check. */
+@keyframes ring {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Confetti pieces fly out to (--x, --y), spin and fade. */
+@keyframes burst {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+}
+
+@keyframes rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.anim-pop { animation: pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.anim-ring { animation: ring 700ms ease-out both; }
+.anim-burst { animation: burst 900ms cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+.anim-rise { animation: rise 300ms ease-out both; }
+
+/* Respect people who turn animations off: show the end state, skip the motion. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop, .anim-rise { animation: none; }
+  .anim-ring, .anim-burst { display: none; }
 }
