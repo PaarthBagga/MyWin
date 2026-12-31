@@ -194,6 +194,7 @@ Make a Shortcut called **I Win** so "Hey Siri, I win" logs a win.
 ## 🔮 What's Next
 
 - 🫙 **Jars**: time tracking where every 30 or 60 minutes of focus drops a marble in a jar
+- 🔒 **Lock screen widget** to see your streak and log a win in one tap
 - 👥 Accounts, so other people can use it
-- 🔁 Idempotency keys so a retried Siri request never logs twice
-- 🌙 Nightly precomputed recaps
+
+The full list is in [ROADMAP.md](ROADMAP.md).
