@@ -25,10 +25,15 @@ export type ParsedWin = z.infer<typeof ParsedWinSchema>;
 
 export async function parseWin(text: string): Promise<ParsedWin> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return parseOffline(text);
+  if (!apiKey) {
+    console.log("[MyWin] parse: offline (no GEMINI_API_KEY)");
+    return parseOffline(text);
+  }
 
   try {
-    return await parseWithGemini(text, apiKey);
+    const parsed = await parseWithGemini(text, apiKey);
+    console.log("[MyWin] parse: Gemini OK");
+    return parsed;
   } catch (err) {
     console.warn("AI parse failed, using the offline parser:", err);
     return parseOffline(text);
@@ -210,6 +215,7 @@ export async function summarize(
     });
     const text = response.text?.trim().replace(/\u2014/g, ",");
     if (!text) throw new Error("Empty recap");
+    console.log("[MyWin] recap: Gemini OK");
     return { summary: text, fromAi: true };
   } catch (err) {
     console.warn("AI recap failed, using the offline recap:", err);
