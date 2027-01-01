@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { summarize } from "@/lib/ai";
-import { periodRange } from "@/lib/dates";
+import { addDays, periodRange } from "@/lib/dates";
 import { winsBetween } from "@/lib/wins";
 
 const Period = z.enum(["yesterday", "week", "month"]);
@@ -18,7 +18,10 @@ export async function GET(request: Request) {
 
   const { from, to } = periodRange(period.data);
   const wins = await winsBetween(from, to);
-  const summary = await summarize(wins, NAMES[period.data]);
+  // The 90 days before the period, so the AI can spot real records
+  // ("your longest gym session yet") instead of making them up.
+  const history = await winsBetween(addDays(from, -90), addDays(from, -1));
+  const summary = await summarize(wins, NAMES[period.data], history.slice(-80));
 
   return Response.json({ count: wins.length, summary, wins });
 }

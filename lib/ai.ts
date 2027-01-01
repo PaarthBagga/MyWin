@@ -145,9 +145,15 @@ export function parseOffline(text: string): ParsedWin {
   };
 }
 
-// Capitalize the first letter and cut to 60 characters.
-function makeTitle(text: string): string {
-  const t = text.trim();
+// Turn "Today I went to the gym for 5 hours" into "Went to the gym for 5 hours":
+// drop time words and "I" at the start, "today" at the end, then capitalize
+// and cut to 60 characters.
+export function makeTitle(text: string): string {
+  let t = text.trim().replace(/[.!]+$/, "");
+  const lead = /^(today|tonight|this morning|yesterday|just|finally|so|i|i've|ive|i just|i finally)\b[\s,]*/i;
+  for (let i = 0; i < 3 && lead.test(t); i++) t = t.replace(lead, "");
+  t = t.replace(/\s+(today|tonight|this morning)$/i, "").trim();
+  if (!t) t = text.trim();
   const title = t.charAt(0).toUpperCase() + t.slice(1);
   return title.length <= 60 ? title : title.slice(0, 57).trimEnd() + "...";
 }
@@ -175,13 +181,19 @@ export async function applyAnswer(
 
 type RecapWin = { title: string; category: string; difficulty: number; local_date: string };
 
-const RECAP_PROMPT = `You write a short recap of someone's personal wins.
+const RECAP_PROMPT = `You write a short recap of someone's personal wins, like a friend who's genuinely hyped for them.
 2 to 4 sentences, casual and warm, written to them ("you").
-Only mention wins in the list. Never invent anything, never add numbers that aren't there.
-Point out patterns (a category they hit a lot, a hard win) if there are any.
-No em dashes. No exclamation marks.`;
+Describe wins in natural words, never quote their titles. Say "hitting the gym for 5 whole hours", not "Went to the gym for 5 hours".
+Call out the biggest win and say why it stands out.
+You also get their earlier wins as history. Only call something a record, a first, or their longest/most yet if the history clearly proves it. Otherwise don't compare.
+Never invent anything or add numbers that aren't in the wins.
+No em dashes.`;
 
-export async function summarize(wins: RecapWin[], periodName: string): Promise<string> {
+export async function summarize(
+  wins: RecapWin[],
+  periodName: string,
+  history: RecapWin[] = [],
+): Promise<string> {
   if (wins.length === 0) return `No wins logged ${periodName} yet.`;
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -189,12 +201,11 @@ export async function summarize(wins: RecapWin[], periodName: string): Promise<s
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const list = wins
-      .map((w) => `- ${w.local_date}: ${w.title} (${w.category}, difficulty ${w.difficulty})`)
-      .join("\n");
+    const fmt = (w: RecapWin) => `- ${w.local_date}: ${w.title} (${w.category}, difficulty ${w.difficulty})`;
+    const past = history.length ? history.map(fmt).join("\n") : "(none yet)";
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
-      contents: `Period: ${periodName}\nWins:\n${list}`,
+      contents: `Period: ${periodName}\nWins this period:\n${wins.map(fmt).join("\n")}\n\nEarlier wins (history):\n${past}`,
       config: { systemInstruction: RECAP_PROMPT, abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
     });
     const text = response.text?.trim().replace(/\u2014/g, ",");
@@ -206,7 +217,7 @@ export async function summarize(wins: RecapWin[], periodName: string): Promise<s
   }
 }
 
-// No AI: count by category and name the hardest win.
+// No AI: count by category and call out the hardest win in plain words.
 export function summarizeOffline(wins: RecapWin[], periodName: string): string {
   const counts = new Map<string, number>();
   for (const w of wins) counts.set(w.category, (counts.get(w.category) ?? 0) + 1);
@@ -215,5 +226,13 @@ export function summarizeOffline(wins: RecapWin[], periodName: string): string {
     .map(([c, n]) => `${n} ${c}`);
   const hardest = wins.reduce((a, b) => (b.difficulty > a.difficulty ? b : a));
   const plural = wins.length === 1 ? "win" : "wins";
-  return `You logged ${wins.length} ${plural} ${periodName}: ${parts.join(", ")}. The biggest was "${hardest.title}".`;
+  const title = makeTitle(hardest.title);
+  const biggest = title.charAt(0).toLowerCase() + title.slice(1);
+  return `${wins.length} ${plural} ${periodName}: ${joinList(parts)}. Your biggest one: ${biggest}. Keep it going.`;
+}
+
+// ["2 Gym", "1 School"] -> "2 Gym and 1 School"
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
