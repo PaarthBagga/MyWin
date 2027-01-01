@@ -7,7 +7,7 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { CATEGORIES, DESCRIPTIONS, type Category } from "@/lib/categories";
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite"; // fast, and its free tier answered when 3.8 Flash was overloaded
 // Give up and fall back after this long. Gemini can take 5-10s when it's busy.
 // Logging has to answer Siri, so it gets less time than a recap (which you wait
 // on in the app). Override with GEMINI_TIMEOUT_MS.
