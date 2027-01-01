@@ -8,7 +8,11 @@ import { z } from "zod";
 import { CATEGORIES, DESCRIPTIONS, type Category } from "@/lib/categories";
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
-const TIMEOUT_MS = 8000; // Siri won't wait forever, so give up and fall back.
+// Give up and fall back after this long. Gemini can take 5-10s when it's busy.
+// Logging has to answer Siri, so it gets less time than a recap (which you wait
+// on in the app). Override with GEMINI_TIMEOUT_MS.
+const TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 15000;
+const RECAP_TIMEOUT_MS = TIMEOUT_MS + 10000;
 
 // The shape every parser must return. Gemini is given this as a JSON schema,
 // and its answer is validated against it again (design decision 5).
@@ -211,7 +215,7 @@ export async function summarize(
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
       contents: `Period: ${periodName}\nWins this period:\n${wins.map(fmt).join("\n")}\n\nEarlier wins (history):\n${past}`,
-      config: { systemInstruction: RECAP_PROMPT, abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+      config: { systemInstruction: RECAP_PROMPT, abortSignal: AbortSignal.timeout(RECAP_TIMEOUT_MS) },
     });
     const text = response.text?.trim().replace(/\u2014/g, ",");
     if (!text) throw new Error("Empty recap");
