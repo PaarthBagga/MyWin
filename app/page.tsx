@@ -112,8 +112,12 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
   const [wins, setWins] = useState<Win[]>([]);
   const [period, setPeriod] = useState<Period>("week");
   const [recap, setRecap] = useState<(Recap & { period: Period }) | null>(null);
-  // Bumped after every log or answer, so the feed and recap reload.
+  // Bumped after every log or answer, so the feed reloads.
   const [refresh, setRefresh] = useState(0);
+  // The recap only reloads when asked (tab change or Update), not on every
+  // log, so each log costs one AI call instead of two.
+  const [recapVersion, setRecapVersion] = useState(0);
+  const [recapStale, setRecapStale] = useState(false);
 
   // One place for every API call: adds the token and handles a bad token.
   const api = useCallback(
@@ -154,7 +158,12 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
     return () => {
       live = false;
     };
-  }, [api, period, refresh]);
+  }, [api, period, recapVersion]);
+
+  function reloadRecap() {
+    setRecapStale(false);
+    setRecapVersion((n) => n + 1);
+  }
 
   async function logWin(e?: { preventDefault: () => void }) {
     e?.preventDefault();
@@ -175,6 +184,7 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
       setText("");
       setDifficulty(null);
       setRefresh((n) => n + 1);
+      setRecapStale(true);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -192,6 +202,7 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
       });
       setResult({ ...result, needs_answer: false, streak: data.streak, win: data.win });
       setRefresh((n) => n + 1);
+      setRecapStale(true);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -277,7 +288,10 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
           {(["yesterday", "week", "month"] as Period[]).map((p) => (
             <button
               key={p}
-              onClick={() => setPeriod(p)}
+              onClick={() => {
+                setPeriod(p);
+                setRecapStale(false);
+              }}
               className={`flex-1 rounded-lg py-1.5 text-sm font-medium capitalize transition ${
                 period === p ? "bg-teal text-[#231f20]" : "text-muted"
               }`}
@@ -289,9 +303,16 @@ function WinsApp({ token, onUnauthorized }: { token: string; onUnauthorized: () 
         <div className="rounded-2xl border-l-4 border-teal bg-card p-4">
           {recap && recap.period === period ? (
             <>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-teal-ink">
-                {recap.count} {recap.count === 1 ? "win" : "wins"}
-              </p>
+              <div className="mb-1 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wide text-teal-ink">
+                  {recap.count} {recap.count === 1 ? "win" : "wins"}
+                </p>
+                {recapStale && (
+                  <button onClick={reloadRecap} className="text-xs font-semibold text-teal-ink underline">
+                    Update
+                  </button>
+                )}
+              </div>
               <p className="leading-relaxed">{recap.summary}</p>
             </>
           ) : (

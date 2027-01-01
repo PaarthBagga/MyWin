@@ -193,11 +193,11 @@ export async function summarize(
   wins: RecapWin[],
   periodName: string,
   history: RecapWin[] = [],
-): Promise<string> {
-  if (wins.length === 0) return `No wins logged ${periodName} yet.`;
+): Promise<{ summary: string; fromAi: boolean }> {
+  if (wins.length === 0) return { summary: `No wins logged ${periodName} yet.`, fromAi: false };
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return summarizeOffline(wins, periodName);
+  if (!apiKey) return { summary: summarizeOffline(wins, periodName), fromAi: false };
 
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -210,10 +210,10 @@ export async function summarize(
     });
     const text = response.text?.trim().replace(/\u2014/g, ",");
     if (!text) throw new Error("Empty recap");
-    return text;
+    return { summary: text, fromAi: true };
   } catch (err) {
     console.warn("AI recap failed, using the offline recap:", err);
-    return summarizeOffline(wins, periodName);
+    return { summary: summarizeOffline(wins, periodName), fromAi: false };
   }
 }
 

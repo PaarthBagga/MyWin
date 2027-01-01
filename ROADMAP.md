@@ -23,5 +23,6 @@ Ideas for what comes next. Ticked items are done.
 - [x] Win storage and API (Postgres, bearer token)
 - [x] AI parsing with Gemini and an offline fallback
 - [x] Clarifying questions, streaks and recaps
+- [x] Recap caching, so each log costs one AI call instead of two
 - [x] Capture screen, palette and reward animation
 - [x] Installable to the home screen
