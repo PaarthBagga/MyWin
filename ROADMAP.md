@@ -7,6 +7,12 @@ Ideas for what comes next. Ticked items are done.
 - [ ] 🎙️ Set up the "I Win" Siri Shortcut against the live app
 - [ ] 🫙 **Jars**: time tracking where every 30 or 60 minutes of focus drops a marble in a jar. The timer state lives on the server, so it survives closing the app.
 
+## Multi-user (a therapy practice wants to offer it to clients)
+- [ ] 👥 **Accounts**: real sign-in, a `user_id` on every win, and each person only ever sees their own wins
+- [ ] 🔐 **Privacy first**: clients may log personal things, so use a paid Gemini tier (the free tier can use inputs to improve Google's products), or turn AI off per user. Add a plain privacy policy and let users export or delete everything.
+- [ ] 🧑‍⚕️ **Optional sharing**: a client can choose to share their wins or recaps with their practitioner. Off by default.
+- [ ] 🇨🇦 Check Ontario privacy rules (PHIPA) with the practice before any client data goes in
+
 ## Later
 - [ ] 📱 **Native app (Expo / React Native)** with haptics on every log. Same API, no backend changes.
 - [ ] 🔒 **Lock screen widget**: today's win count, current streak, and a one-tap button to log a win (comes with the native app)
@@ -16,7 +22,6 @@ Ideas for what comes next. Ticked items are done.
 - [ ] 🤖 Option to switch the AI from Gemini to Claude with one env var
 
 ## Someday
-- [ ] 👥 Accounts (`user_id` plus real auth) so other people can use it
 - [ ] 📊 Benchmarks with cited sources, like "top X% for bench press", never made up by the AI
 
 ## Done
