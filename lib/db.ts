@@ -29,7 +29,9 @@ function connect(): Sql {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local.");
   }
   // onnotice: hide Postgres's "already exists, skipping" messages.
-  return postgres(url, { onnotice: () => {} });
+  // prepare: false works with Neon's pooled (pgbouncer) connection string,
+  // which is what Vercel's serverless functions should use.
+  return postgres(url, { onnotice: () => {}, prepare: false, max: process.env.VERCEL ? 1 : 10 });
 }
 
 async function createSchema(sql: Sql) {
